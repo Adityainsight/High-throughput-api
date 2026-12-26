@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" type="image/png" href="/assets/project-icon.png">
+  <title>HTA Operations</title>
+  <style>
+    :root {
+      --bg:#06101f; --panel:#0b1728cc; --panel2:#0d1b2fee; --line:#9bb7d226;
+      --text:#eef6ff; --muted:#8296ad; --cyan:#42c8ff; --blue:#5e86ff;
+      --green:#47d7a5; --red:#ff7185; --amber:#ffc45a; --purple:#a98cff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; overflow-x:hidden; color:var(--text);
+      font:12px/1.45 Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:
+        linear-gradient(115deg,rgba(3,9,20,.88),rgba(5,16,31,.68)),
+        url('/assets/dashboard-background.png') center/cover fixed no-repeat,
+        var(--bg);
+    }
+    body:before{
+      content:""; position:fixed; inset:0; pointer-events:none; opacity:.32;
+      background-image:linear-gradient(rgba(119,170,220,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(119,170,220,.045) 1px,transparent 1px);
+      background-size:28px 28px;
+    }
+    button,input{font:inherit}
+    .shell{min-height:100%; padding:10px 12px 12px; position:relative}
+    .topbar{
+      height:48px; display:flex; align-items:center; justify-content:space-between;
+      border:1px solid var(--line); background:linear-gradient(90deg,rgba(10,23,40,.96),rgba(8,18,34,.82));
+      padding:0 12px; margin-bottom:8px;
+    }
+    .brand{display:flex; align-items:center; gap:9px}
+    .brand img{width:30px;height:30px;border-radius:7px;object-fit:cover;border:1px solid #78baff55}
+    .title{font-size:15px;font-weight:760;letter-spacing:.01em}
+    .title span{color:#7f95ad;font-weight:520}
+    .top-actions{display:flex;align-items:center;gap:7px}
+    .pill{height:28px;display:flex;align-items:center;gap:7px;border:1px solid var(--line);padding:0 9px;color:#afbdd0;font-size:10px;text-transform:uppercase;letter-spacing:.06em;background:#091527}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #47d7a5}
+    .dot.red{background:var(--red);box-shadow:0 0 10px #ff7185}
+    .icon-button{height:28px;border:1px solid var(--line);background:#091527;color:#bed0e4;padding:0 9px;text-decoration:none;display:flex;align-items:center}
+
+    .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:8px}
+    .kpi{height:86px;border:1px solid var(--line);background:var(--panel);padding:10px 12px;position:relative;overflow:hidden}
+    .kpi:after{content:"";position:absolute;right:-22px;bottom:-34px;width:74px;height:74px;border-radius:50%;background:var(--accent);opacity:.09;filter:blur(4px)}
+    .kpi-head{display:flex;justify-content:space-between;text-transform:uppercase;color:var(--muted);font-size:9px;letter-spacing:.09em}
+    .kpi-value{font-size:29px;line-height:1;margin-top:10px;font-weight:760;letter-spacing:-.04em}
+    .kpi-value small{font-size:11px;color:var(--muted);font-weight:550;margin-left:3px}
+    .kpi-foot{font-size:9px;margin-top:8px;color:var(--accent)}
+
+    .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+    .panel{border:1px solid var(--line);background:var(--panel);overflow:hidden}
+    .performance{grid-column:span 8;height:318px}
+    .topology{grid-column:span 4;height:318px}
+    .traffic{grid-column:span 4;height:198px}
+    .faults{grid-column:span 4;height:198px}
+    .console{grid-column:span 4;height:198px}
+    .panel-head{height:42px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 11px}
+    .panel-title{font-size:11px;font-weight:760;text-transform:uppercase;letter-spacing:.055em}
+    .panel-meta{color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.06em}
+    .tabs{display:flex;gap:3px}
+    .tab{border:0;background:transparent;color:var(--muted);height:25px;padding:0 8px;font-size:9px;text-transform:uppercase;cursor:pointer}
+    .tab.active{color:#dff5ff;background:#42c8ff12;border-bottom:1px solid var(--cyan)}
+    .chart-wrap{height:276px;padding:7px 9px 8px}
+    canvas{width:100%;height:100%;display:block}
+
+    .flow{height:276px;display:grid;place-items:center;position:relative}
+    .flow:before{content:"";position:absolute;inset:38px 24px;border:1px solid #78baff12;transform:skewY(-3deg)}
+    .flow svg{width:100%;height:260px;position:relative}
+    .node rect{transition:.25s}
+    .node.down rect{stroke:var(--red)!important;fill:#ff718514!important}
+    .node.down .node-dot{fill:var(--red)!important}
+    .line{stroke:#60748b;stroke-width:1.1;fill:none;stroke-dasharray:4 5}
+    .line.good{stroke:#43bb9b}
+    .line.bad{stroke:var(--red)}
+
+    .traffic-body{padding:10px;height:156px}
+    .control-row{display:grid;grid-template-columns:1fr 56px;gap:8px;align-items:center;margin-bottom:10px}
+    .control-row label{color:#9fb0c3;font-size:9px;text-transform:uppercase;letter-spacing:.06em}
+    .control-row b{float:right;color:var(--text);font-size:11px}
+    input[type=range]{width:100%;height:4px;accent-color:var(--cyan)}
+    .mini-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:13px}
+    .action,.flush{height:38px;border:1px solid var(--line);background:#091628;color:#c4d2e2;cursor:pointer;text-transform:uppercase;font-size:9px;letter-spacing:.055em}
+    .action:hover,.flush:hover{border-color:#42c8ff70;background:#42c8ff10}
+    .flush{width:70px;height:26px}
+
+    .fault-body{height:156px;padding:9px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .fault{border:1px solid var(--line);background:#091525;padding:7px 8px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+    .fault-name{display:flex;align-items:center;gap:7px;font-size:10px}
+    .fault-code{width:24px;height:24px;border:1px solid #64bfff35;display:grid;place-items:center;color:var(--cyan);font-size:9px;background:#42c8ff09}
+    .toggle{width:28px;height:15px;border-radius:10px;border:1px solid #6d8197;background:#1b2a3d;padding:2px}
+    .toggle i{display:block;width:9px;height:9px;border-radius:50%;background:#90a1b4}
+    .fault.active{border-color:#ff718566;background:#ff71850d}
+    .fault.active .toggle{background:#ff7185;border-color:#ff7185}
+    .fault.active .toggle i{transform:translateX(13px);background:#fff}
+
+    .console-body{height:156px;padding:8px 9px}
+    .api-key-row{display:flex;gap:6px;margin-bottom:6px}
+    .api-key-row input{width:100%;height:29px;border:1px solid var(--line);background:#07111f;color:var(--text);padding:0 8px;font-size:10px}
+    .test-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+    .test-grid .action{height:29px}
+    .log{height:77px;overflow:auto;margin:6px 0 0;border:1px solid var(--line);background:#06101b;padding:6px 7px;color:#aebed0;font:9px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
+
+    @media(max-width:1050px){
+      .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .performance,.topology{grid-column:span 6}
+      .traffic,.faults,.console{grid-column:span 4}
+    }
+    @media(max-width:760px){
+      body{overflow:auto}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .performance,.topology,.traffic,.faults,.console{grid-column:span 12}
+      .performance,.topology{height:290px}.flow{height:248px}.chart-wrap{height:248px}
+      .traffic,.faults,.console{height:auto}.top-actions .pill:nth-child(2){display:none}
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/assets/project-icon.png" alt="">
+        <div class="title">HTA <span>/ Systems Operations</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="pill"><span id="liveDot" class="dot"></span><span id="liveText">Connecting</span></div>
+        <div class="pill">Demo · <span id="clock">--:--:--</span></div>
+        <a class="icon-button" href="http://localhost:3000" target="_blank">Grafana</a>
+        <a class="icon-button" href="http://localhost:9090" target="_blank">Prometheus</a>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi" style="--accent:#42c8ff"><div class="kpi-head"><span>Throughput</span><span>RPS</span></div><div class="kpi-value" id="mRps">0</div><div class="kpi-foot" id="rpsTrend">waiting for traffic</div></div>
+      <div class="kpi" style="--accent:#a98cff"><div class="kpi-head"><span>Latency</span><span>P99</span></div><div class="kpi-value" id="mP99">–<small>ms</small></div><div class="kpi-foot" id="p99Trend">p99 bucketed</div></div>
+      <div class="kpi" style="--accent:#47d7a5"><div class="kpi-head"><span>Cache</span><span>Hit rate</span></div><div class="kpi-value" id="mHit">–<small>%</small></div><div class="kpi-foot" id="hitTrend">cache efficiency</div></div>
+      <div class="kpi" style="--accent:#ff7185"><div class="kpi-head"><span>Errors</span><span>5xx</span></div><div class="kpi-value" id="mErr">0</div><div class="kpi-foot" id="errTrend">healthy</div></div>
+      <div class="kpi" style="--accent:#ffc45a"><div class="kpi-head"><span>Rate limit</span><span>429</span></div><div class="kpi-value" id="mLimited">0</div><div class="kpi-foot">responses / second</div></div>
+      <div class="kpi" style="--accent:#5e86ff"><div class="kpi-head"><span>Event queue</span><span>Depth</span></div><div class="kpi-value" id="mQueue">–</div><div class="kpi-foot" id="queueTrend">background worker</div></div>
+    </section>
+
+    <section class="grid">
+      <div class="panel performance">
+        <div class="panel-head">
+          <div><div class="panel-title">Performance telemetry</div><div class="panel-meta" id="sourceLabel">Waiting for metrics</div></div>
+          <div class="tabs"><button class="tab active" data-chart="rps">Throughput</button><button class="tab" data-chart="p99">Latency</button><button class="tab" data-chart="hit">Cache</button></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      </div>
+
+      <div class="panel topology">
+        <div class="panel-head"><div><div class="panel-title">Request topology</div><div class="panel-meta">Live dependency paths</div></div></div>
+        <div class="flow">
+          <svg viewBox="0 0 620 238" role="img" aria-label="System request flow">
+            <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7z" fill="#69758b"/></marker></defs>
+            <path class="line good" d="M92 119 C125 119 132 119 156 119" marker-end="url(#arrow)"/>
+            <path id="lineRedis" class="line good" d="M206 94 C206 65 202 58 202 48 C230 48 270 48 302 48" marker-end="url(#arrow)"/>
+            <path id="lineReplica" class="line good" d="M206 144 C206 174 202 181 202 191 C230 191 270 191 302 191" marker-end="url(#arrow)"/>
+            <path id="linePrimary" class="line good" d="M400 119 C430 119 448 119 482 119" marker-end="url(#arrow)"/>
+            <g class="node" id="nodeIngress"><rect x="18" y="87" width="74" height="64" rx="4" fill="#111827" stroke="#354158"/><circle class="node-dot" cx="55" cy="105" r="3" fill="#47d7a5"/><text x="55" y="122" text-anchor="middle" fill="#edf4ff" font-size="11">Nginx</text><text class="status" x="55" y="138" text-anchor="middle" fill="#47d7a5" font-size="8">UPSTREAM</text></g>
+            <g class="node" id="nodeApi"><rect x="156" y="87" width="100" height="64" rx="4" fill="#111827" stroke="#42c8ff" stroke-opacity=".55"/><circle class="node-dot" cx="206" cy="105" r="3" fill="#42c8ff"/><text x="206" y="122" text-anchor="middle" fill="#edf4ff" font-size="11">API nodes</text><text class="status" x="206" y="138" text-anchor="middle" fill="#42c8ff" font-size="8">3 REPLICAS</text></g>
+            <g class="node" id="nodeRedis"><rect x="302" y="16" width="98" height="64" rx="4" fill="#111827" stroke="#4a6177"/><circle class="node-dot" cx="351" cy="34" r="3" fill="#47d7a5"/><text x="351" y="51" text-anchor="middle" fill="#edf4ff" font-size="11">Redis</text><text class="status" id="redisStatus" x="351" y="67" text-anchor="middle" fill="#47d7a5" font-size="8">HEALTHY</text></g>
+            <g class="node" id="nodeReplica"><rect x="302" y="159" width="98" height="64" rx="4" fill="#111827" stroke="#4a6177"/><circle class="node-dot" cx="351" cy="177" r="3" fill="#47d7a5"/><text x="351" y="194" text-anchor="middle" fill="#edf4ff" font-size="11">Replica</text><text class="status" id="replicaStatus" x="351" y="210" text-anchor="middle" fill="#47d7a5" font-size="8">HEALTHY</text></g>
+            <g class="node" id="nodePrimary"><rect x="482" y="87" width="120" height="64" rx="4" fill="#111827" stroke="#5d6c91"/><circle class="node-dot" cx="542" cy="105" r="3" fill="#47d7a5"/><text x="542" y="122" text-anchor="middle" fill="#edf4ff" font-size="11">Primary DB</text><text class="status" id="primaryStatus" x="542" y="138" text-anchor="middle" fill="#47d7a5" font-size="8">HEALTHY</text></g>
+            <path class="line good" d="M400 48 C440 48 440 87 482 99" marker-end="url(#arrow)"/>
+            <path class="line good" d="M400 191 C440 191 440 142 482 139" marker-end="url(#arrow)"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="panel traffic">
+        <div class="panel-head"><div><div class="panel-title">Load generator</div><div class="panel-meta">Synthetic traffic</div></div></div>
+        <div class="traffic-body">
+          <div class="control-row"><label>Requests / sec <b id="rv">0</b></label><input type="range" id="rate" min="0" max="300" step="10" value="0"></div>
+          <div class="control-row"><label>Write mix <b id="wv">5%</b></label><input type="range" id="writeRate" min="0" max="100" step="5" value="5"></div>
+          <div class="mini-actions"><button class="action" id="burst">Burst 300</button><button class="action" id="flush">Flush cache</button></div>
+        </div>
+      </div>
+
+      <div class="panel faults">
+        <div class="panel-head"><div><div class="panel-title">Fault injection</div><div class="panel-meta">Resilience switches</div></div></div>
+        <div class="fault-body" id="faults">
+          <div class="fault" data-f="redis"><div class="fault-name"><span class="fault-code">RDS</span>Redis</div><span class="toggle"><i></i></span></div>
+          <div class="fault" data-f="replica"><div class="fault-name"><span class="fault-code">REP</span>Replica</div><span class="toggle"><i></i></span></div>
+          <div class="fault" data-f="primary"><div class="fault-name"><span class="fault-code">DB</span>Primary</div><span class="toggle"><i></i></span></div>
+          <div class="fault" data-f="worker"><div class="fault-name"><span class="fault-code">WRK</span>Worker</div><span class="toggle"><i></i></span></div>
+        </div>
+      </div>
+
+      <div class="panel console">
+        <div class="panel-head"><div><div class="panel-title">Request console</div><div class="panel-meta">API probe</div></div></div>
+        <div class="console-body">
+          <div class="api-key-row"><input id="apiKey" type="password" placeholder="X-API-Key" autocomplete="off"></div>
+          <div class="test-grid"><button class="action" data-a="get">GET</button><button class="action" data-a="put">PUT</button><button class="action" data-a="post">POST</button></div>
+          <pre class="log" id="log">Ready.</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const $=id=>document.getElementById(id);
+    let faults=[],busy=0,carry=0,series=[],activeChart='rps',previous=null;
+    const config={rps:{label:'Requests / sec',color:'#42c8ff'},p99:{label:'P99 latency',color:'#a98cff'},hit:{label:'Cache hit ratio',color:'#47d7a5'}};
+    setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('en-US',{hour12:false})},1000);
+    function line(message){$('log').textContent=new Date().toLocaleTimeString()+'  '+message+'\n'+$('log').textContent.slice(0,3000)}
+    async function call(method,url,body,client='dashboard'){
+      const start=performance.now(),headers={'content-type':'application/json','x-client-id':client};
+      const key=$('apiKey').value.trim();if(key)headers['x-api-key']=key;
+      const response=await fetch(url,{method,headers,body:body&&JSON.stringify(body)});
+      return{status:response.status,ms:(performance.now()-start).toFixed(1),body:await response.text()};
+    }
+    function setFaultNode(name,down){
+      const map={redis:'nodeRedis',replica:'nodeReplica',primary:'nodePrimary',worker:'nodeWorker'};
+      const node=$(map[name]);if(node)node.classList.toggle('down',down);
+      if(name==='redis'){$('redisStatus').textContent=down?'OUTAGE':'HEALTHY';$('redisStatus').setAttribute('fill',down?'#ff7185':'#47d7a5')}
+      if(name==='replica'){$('replicaStatus').textContent=down?'OUTAGE':'HEALTHY';$('replicaStatus').setAttribute('fill',down?'#ff7185':'#47d7a5')}
+      if(name==='primary'){$('primaryStatus').textContent=down?'OUTAGE':'HEALTHY';$('primaryStatus').setAttribute('fill',down?'#ff7185':'#47d7a5')}
+    }
+    function paintFaults(){document.querySelectorAll('[data-f]').forEach(el=>{const down=faults.includes(el.dataset.f);el.classList.toggle('active',down);setFaultNode(el.dataset.f,down)})}
+    document.querySelectorAll('[data-f]').forEach(el=>el.onclick=async()=>{
+      const name=el.dataset.f,on=!faults.includes(name);
+      try{const r=await call('POST','/admin/faults',{name,on});if(r.status===200){faults=JSON.parse(r.body).faults;paintFaults();line(name.toUpperCase()+' outage '+(on?'activated':'cleared'))}else line(name.toUpperCase()+' switch failed: HTTP '+r.status)}catch(e){line(name.toUpperCase()+' switch failed: '+e.message)}
+    });
+    $('flush').onclick=async()=>{try{const r=await call('POST','/admin/flush-cache');line('CACHE FLUSH '+r.body)}catch(e){line('CACHE FLUSH FAILED '+e.message)}};
+    $('burst').onclick=async()=>{const r=await Promise.all(Array.from({length:300},()=>call('GET','/items/1',null,'burst-'+Math.random())));line('BURST '+r.filter(x=>x.status===200).length+' allowed / '+r.filter(x=>x.status===429).length+' limited')};
+    document.querySelectorAll('[data-a]').forEach(btn=>btn.onclick=async()=>{
+      const id=1+Math.floor(Math.random()*20),a=btn.dataset.a;
+      try{const r=a==='get'?await call('GET','/items/'+id):a==='put'?await call('PUT','/items/'+id,{name:'item-'+id,price:Math.floor(Math.random()*1000)}):await call('POST','/events',{item_id:id,kind:'click'});line(a.toUpperCase()+' · '+r.status+' · '+r.ms+'ms · '+r.body)}catch(e){line(a.toUpperCase()+' FAILED · '+e.message)}
+    });
+    $('rate').oninput=()=>$('rv').textContent=$('rate').value;$('writeRate').oninput=()=>$('wv').textContent=$('writeRate').value+'%';
+    setInterval(()=>{carry+=+$('rate').value/10;while(carry>=1){carry--;if(busy>200)continue;busy++;const id=1+Math.floor(Math.random()*(Math.random()<.8?50:2000));const writer=Math.random()*100<+$('writeRate').value;const p=writer?call('POST','/events',{item_id:id,kind:'view'},'load-'+id):call('GET','/items/'+id,null,'load-'+id);p.catch(()=>{}).finally(()=>busy--)}},100);
+    document.querySelectorAll('[data-chart]').forEach(tab=>tab.onclick=()=>{document.querySelectorAll('[data-chart]').forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeChart=tab.dataset.chart;drawChart()});
+    function drawChart(){
+      const canvas=$('chart'),ctx=canvas.getContext('2d');if(!ctx)return;
+      const r=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.scale(dpr,dpr);
+      const w=r.width,h=r.height,left=38,right=10,top=10,bottom=24,pw=w-left-right,ph=h-top-bottom;
+      ctx.clearRect(0,0,w,h);ctx.font='9px Inter, system-ui';ctx.textAlign='right';
+      const vals=series.map(x=>activeChart==='hit'?x.hit:x[activeChart]).filter(v=>v!==null&&v!==undefined);const max=Math.max(1,...vals)*(activeChart==='hit'?1.1:1.15);
+      for(let i=0;i<5;i++){const y=top+ph*i/4;ctx.strokeStyle='rgba(155,183,210,.10)';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillStyle='#71849a';ctx.fillText(Math.round(max*(1-i/4)),left-8,y+3)}
+      ctx.beginPath();ctx.strokeStyle=config[activeChart].color;ctx.lineWidth=1.5;let started=false;
+      series.forEach((x,i)=>{const v=activeChart==='hit'?x.hit:x[activeChart];if(v===null||v===undefined){started=false;return}const px=left+i/(Math.max(1,series.length-1))*pw,py=top+ph-v/max*ph;if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py)});
+      ctx.stroke();
+      ctx.fillStyle='#71849a';ctx.textAlign='left';ctx.fillText(config[activeChart].label,left,top-1);ctx.textAlign='right';ctx.fillText('60 SEC',w-right,h-4);
+    }
+    window.addEventListener('resize',drawChart);
+    async function tick(){
+      try{
+        const response=await fetch('/admin/stats',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
+        const s=await response.json();series=s.series||[];faults=s.faults||[];paintFaults();
+        const x=series[series.length-1]||{rps:0,p99:0,hit:null,err:0,limited:0};
+        $('mRps').textContent=x.rps??0;$('mP99').innerHTML=(x.p99??'–')+'<small>ms</small>';$('mHit').innerHTML=(x.hit==null?'–':x.hit)+'<small>%</small>';$('mErr').textContent=x.err??0;$('mLimited').textContent=x.limited??0;$('mQueue').textContent=s.queue==null?'–':s.queue;
+        $('sourceLabel').textContent=s.source||'Live telemetry';$('rpsTrend').textContent=previous?(x.rps>=previous.rps?'increasing '+Math.max(0,x.rps-previous.rps)+' rps':'decreasing '+Math.max(0,previous.rps-x.rps)+' rps'):'waiting for baseline';
+        $('p99Trend').textContent=x.p99<=20?'within target':x.p99<=100?'monitor latency':'latency elevated';$('hitTrend').textContent=x.hit==null?'no cache lookups':x.hit>=80?'strong efficiency':x.hit>=50?'warming cache':'cache pressure';
+        $('errTrend').textContent=x.err>0?'investigate spikes':'healthy';$('errTrend').style.color=x.err>0?'#ff7185':'#47d7a5';$('queueTrend').textContent=(s.queue||0)>100?'backlog building':(s.queue||0)>0?'processing':'idle';
+        previous=x;
+        const health={redis:s.up.redis,replica:s.up.replica,primary:s.up.primary,worker:!faults.includes('worker')};
+        setFaultNode('worker',faults.includes('worker'));
+        const allUp=Object.values(health).every(Boolean)&&Object.values(s.up||{}).every(Boolean);$('liveText').textContent=allUp?'All systems operational':'Degraded service';$('liveDot').className='dot'+(allUp?'':' red');
+        drawChart();
+      }catch(e){$('liveText').textContent='API unreachable';$('liveDot').className='dot red';$('sourceLabel').textContent='Telemetry unavailable'}
+      setTimeout(tick,1000);
+    }
+    tick();
+  </script>
+</body>
+</html>

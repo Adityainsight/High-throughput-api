@@ -1,0 +1,43 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✗ 'rate>0.99' rate=83.54%
+
+    dropped_iterations
+    ✗ 'count<100' count=1919
+
+    http_req_duration
+    ✗ 'p(99)<200' p(99)=2.07s
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 28600  904.229736/s
+    checks_succeeded...: 83.54% 23893 out of 28600
+    checks_failed......: 16.45% 4707 out of 28600
+
+    ✗ ok
+      ↳  83% — ✓ 23893 / ✗ 4707
+
+    HTTP
+    http_req_duration..............: avg=418.44ms med=114.56ms p(95)=2s       p(99)=2.07s max=2.25s
+      { expected_response:true }...: avg=130.89ms med=103.5ms  p(95)=448.63ms p(99)=1.05s max=2.01s
+    http_req_failed................: 16.45% 4707 out of 28600
+    http_reqs......................: 28600  904.229736/s
+
+    EXECUTION
+    dropped_iterations.............: 1919   60.671918/s
+    iteration_duration.............: avg=418.85ms med=114.78ms p(95)=2s       p(99)=2.08s max=2.25s
+    iterations.....................: 28600  904.229736/s
+    vus............................: 193    min=0             max=750
+    vus_max........................: 770    min=200           max=770
+
+    NETWORK
+    data_received..................: 6.4 MB 203 kB/s
+    data_sent......................: 3.8 MB 121 kB/s
+
+
+
+time="2026-12-26T10:04:27Z" level=error msg="thresholds on metrics 'checks, dropped_iterations, http_req_duration' have been crossed"

@@ -1,0 +1,41 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    dropped_iterations
+    ✓ 'count<100' count=0
+
+    http_req_duration
+    ✓ 'p(99)<200' p(99)=7ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 12749   424.949709/s
+    checks_succeeded...: 100.00% 12749 out of 12749
+    checks_failed......: 0.00%   0 out of 12749
+
+    ✓ ok
+
+    HTTP
+    http_req_duration..............: avg=1.16ms med=784.32µs p(95)=2.06ms p(99)=7ms   max=53.96ms
+      { expected_response:true }...: avg=1.16ms med=784.32µs p(95)=2.06ms p(99)=7ms   max=53.96ms
+    http_req_failed................: 0.00%  0 out of 12749
+    http_reqs......................: 12749  424.949709/s
+
+    EXECUTION
+    dropped_iterations.............: 0      0/s
+    iteration_duration.............: avg=1.28ms med=902.45µs p(95)=2.21ms p(99)=7.1ms max=54.05ms
+    iterations.....................: 12749  424.949709/s
+    vus............................: 1      min=0          max=3  
+    vus_max........................: 200    min=200        max=200
+
+    NETWORK
+    data_received..................: 2.6 MB 87 kB/s
+    data_sent......................: 1.7 MB 57 kB/s
+
+
+

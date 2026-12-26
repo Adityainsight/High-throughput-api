@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+redis>=5
+asyncpg
+boto3
+prometheus-client
